@@ -9,7 +9,7 @@ def main():
     print("\n💰 Personal Finance Tracker 💰")
     print("=" * 50)
     
-    # Initialize data file
+    # Initialize data files with default names
     initialize_data_file()
     
     while True:
@@ -43,34 +43,23 @@ def main():
             print("❌ Invalid choice. Please try again.")
 
 
-def initialize_data_file():
-    """Initialize the transactions CSV file if it doesn't exist"""
-    if not Path("transactions.csv").exists():
-        with open("transactions.csv", "w", newline="") as f:
+def initialize_data_file(trans_file="transactions.csv", budget_file="budgets.json"):
+    """Initialize the data files if they don't exist"""
+    if not Path(trans_file).exists():
+        with open(trans_file, "w", newline="") as f:
             writer = csv.writer(f)
             writer.writerow(["date", "type", "category", "amount", "description"])
     
-    if not Path("budgets.json").exists():
-        with open("budgets.json", "w") as f:
+    if not Path(budget_file).exists():
+        with open(budget_file, "w") as f:
             json.dump({}, f)
 
 
-def add_transaction(date, trans_type, category, amount, description=""):
+def add_transaction(date, trans_type, category, amount, description="", file_path="transactions.csv"):
     """
-    Add a transaction to the CSV file
-    
-    Args:
-        date (str): Date in YYYY-MM-DD format
-        trans_type (str): 'income' or 'expense'
-        category (str): Category name
-        amount (float): Transaction amount
-        description (str): Optional description
-    
-    Returns:
-        bool: True if successful, False otherwise
+    Add a transaction to the specified CSV file. Made testable by adding file_path.
     """
     try:
-        # Validate inputs
         datetime.strptime(date, "%Y-%m-%d")
         amount = float(amount)
         if amount <= 0:
@@ -78,8 +67,7 @@ def add_transaction(date, trans_type, category, amount, description=""):
         if trans_type.lower() not in ["income", "expense"]:
             return False
         
-        # Write to CSV
-        with open("transactions.csv", "a", newline="") as f:
+        with open(file_path, "a", newline="") as f:
             writer = csv.writer(f)
             writer.writerow([date, trans_type.lower(), category.lower(), amount, description])
         
@@ -88,28 +76,18 @@ def add_transaction(date, trans_type, category, amount, description=""):
         return False
 
 
-def get_category_total(category, month=None):
+def get_category_total(category, month=None, file_path="transactions.csv"):
     """
-    Calculate total amount for a specific category
-    
-    Args:
-        category (str): Category name
-        month (str): Optional month in YYYY-MM format
-    
-    Returns:
-        float: Total amount for the category
+    Calculate total amount for a category from a given file. Made testable by adding file_path.
     """
     total = 0.0
-    
     try:
-        with open("transactions.csv", "r") as f:
+        with open(file_path, "r") as f:
             reader = csv.DictReader(f)
             for row in reader:
                 if row["category"].lower() == category.lower():
-                    # If month specified, filter by month
                     if month:
-                        trans_date = row["date"][:7]  # Get YYYY-MM
-                        if trans_date == month:
+                        if row["date"][:7] == month:
                             total += float(row["amount"])
                     else:
                         total += float(row["amount"])
@@ -119,19 +97,16 @@ def get_category_total(category, month=None):
     return total
 
 
-def calculate_budget_status(category, budget_amount):
+def calculate_budget_status(category, budget_amount, file_path="transactions.csv"):
     """
-    Calculate budget status for a category in current month
-    
-    Args:
-        category (str): Category name
-        budget_amount (float): Budget limit
-    
-    Returns:
-        dict: Dictionary with 'spent', 'remaining', 'percentage', 'status'
+    Calculate budget status using a specific transactions file. Made testable by adding file_path.
     """
+    # Use current month for budget check
     current_month = datetime.now().strftime("%Y-%m")
-    spent = get_category_total(category, current_month)
+    
+    # Pass the file_path to the helper function
+    spent = get_category_total(category, current_month, file_path=file_path)
+    
     remaining = budget_amount - spent
     percentage = (spent / budget_amount * 100) if budget_amount > 0 else 0
     
@@ -150,26 +125,19 @@ def calculate_budget_status(category, budget_amount):
     }
 
 
-def generate_monthly_report(month):
+def generate_monthly_report(month, file_path="transactions.csv"):
     """
-    Generate a summary report for a specific month
-    
-    Args:
-        month (str): Month in YYYY-MM format
-    
-    Returns:
-        dict: Dictionary with income, expenses, and balance
+    Generate a summary report for a month from a given file. Made testable by adding file_path.
     """
     income = 0.0
     expenses = 0.0
     categories = {}
     
     try:
-        with open("transactions.csv", "r") as f:
+        with open(file_path, "r") as f:
             reader = csv.DictReader(f)
             for row in reader:
-                trans_date = row["date"][:7]  # Get YYYY-MM
-                if trans_date == month:
+                if row["date"][:7] == month:
                     amount = float(row["amount"])
                     trans_type = row["type"]
                     category = row["category"]
@@ -190,7 +158,7 @@ def generate_monthly_report(month):
         "categories": categories
     }
 
-# Menu Helper Functions
+# --- Menu Helper Functions (No changes needed here) ---
 
 def add_transaction_menu():
     """Interactive menu for adding a transaction"""
@@ -225,13 +193,13 @@ def add_transaction_menu():
         print("❌ Failed to add transaction. Check your inputs.")
 
 
-def view_all_transactions():
+def view_all_transactions(file_path="transactions.csv"):
     """Display all transactions"""
     print("\n📊 All Transactions")
     print("-" * 80)
     
     try:
-        with open("transactions.csv", "r") as f:
+        with open(file_path, "r") as f:
             reader = csv.DictReader(f)
             transactions = list(reader)
             
@@ -249,7 +217,7 @@ def view_all_transactions():
         print("❌ Error reading transactions")
 
 
-def view_category_summary():
+def view_category_summary(file_path="transactions.csv"):
     """Display spending summary by category"""
     print("\n📈 Category Summary")
     print("-" * 50)
@@ -257,7 +225,7 @@ def view_category_summary():
     categories = {}
     
     try:
-        with open("transactions.csv", "r") as f:
+        with open(file_path, "r") as f:
             reader = csv.DictReader(f)
             for row in reader:
                 if row["type"] == "expense":
@@ -280,7 +248,7 @@ def view_category_summary():
         print("❌ Error generating summary")
 
 
-def set_budget_menu():
+def set_budget_menu(budget_file="budgets.json"):
     """Interactive menu for setting a budget"""
     print("\n💵 Set Budget")
     print("-" * 50)
@@ -296,38 +264,36 @@ def set_budget_menu():
         print("❌ Invalid amount")
         return
     
-    # Load existing budgets
     try:
-        with open("budgets.json", "r") as f:
+        with open(budget_file, "r") as f:
             budgets = json.load(f)
     except (IOError, json.JSONDecodeError):
         budgets = {}
     
     budgets[category] = amount
     
-    # Save budgets
     try:
-        with open("budgets.json", "w") as f:
+        with open(budget_file, "w") as f:
             json.dump(budgets, f, indent=2)
         print(f"✅ Budget set for '{category}': ${amount:.2f}")
     except IOError:
         print("❌ Error saving budget")
 
 
-def check_budget_menu():
+def check_budget_menu(budget_file="budgets.json"):
     """Interactive menu for checking budget status"""
     print("\n🔍 Check Budget Status")
     print("-" * 50)
     
     try:
-        with open("budgets.json", "r") as f:
+        with open(budget_file, "r") as f:
             budgets = json.load(f)
         
         if not budgets:
             print("No budgets set. Use option 4 to set budgets.")
             return
         
-        current_month = datetime.now().strftime("%Y-%m")
+        current_month = datetime.now().strftime("%b %Y")
         print(f"Budget Status for {current_month}\n")
         
         for category, budget in budgets.items():
@@ -350,14 +316,23 @@ def monthly_report_menu():
     print("\n📅 Monthly Report")
     print("-" * 50)
     
-    month = input("Enter month (YYYY-MM, or press Enter for current month): ").strip()
+    month_input = input("Enter month (YYYY-MM, or press Enter for current month): ").strip()
     
-    if not month:
+    if not month_input:
         month = datetime.now().strftime("%Y-%m")
-    
+    else:
+        try:
+            # Validate format
+            datetime.strptime(month_input, "%Y-%m")
+            month = month_input
+        except ValueError:
+            print("❌ Invalid format. Please use YYYY-MM.")
+            return
+
     report = generate_monthly_report(month)
     
-    print(f"\n📊 Report for {report['month']}")
+    month_name = datetime.strptime(month, "%Y-%m").strftime("%B %Y")
+    print(f"\n📊 Report for {month_name}")
     print("=" * 50)
     print(f"💰 Total Income:   ${report['income']:>10.2f}")
     print(f"💸 Total Expenses: ${report['expenses']:>10.2f}")

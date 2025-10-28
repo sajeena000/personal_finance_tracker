@@ -213,3 +213,5 @@ The project successfully balances simplicity with functionality, making it acces
 **Author**: Sajeena Malla
 **Course**: CS50's Introduction to Programming with Python  
 **Date**: Oct 11, 2025
+
+
