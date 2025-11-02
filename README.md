@@ -1,7 +1,5 @@
 # Personal Finance Tracker
 
-#### Video Demo: <URL HERE>
-
 #### Description:
 
 The Personal Finance Tracker is a command-line application designed to help users manage their personal finances effectively. This project allows users to track income and expenses, categorize transactions, set budgets, and generate comprehensive financial reports. Built entirely in Python, it demonstrates fundamental programming concepts including file I/O, data structures, error handling, and modular function design.
